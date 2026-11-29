@@ -166,21 +166,45 @@ autoinstall:
       content: |
         # Nouveau driver conflicts with NVidia driver
         blacklist nouveau
+    - path: /etc/environment
+      append: true
+      content: |
+        BASH_ENV=/etc/profile.d/bash-aliases.sh
     - path: /etc/bash.bashrc
       append: true
       content: |
         
         # auto install additions
-        export PS1="\[$bldwht\][\t]\[$txtrst\] \[$bldylw\][\[$txtrst\]\W\[$bldylw\]]\[$txtrst\]\[\033[\$(git_color)m\]\$(parse_git_branch) \[$txtylw\]>\[$txtrst\] "
-        export GPG_TTY="$(tty)"
+        if [[ $- == *i* ]]; then
+          for profile_script in \
+            /etc/profile.d/bash-history.sh \
+            /etc/profile.d/bash-aliases.sh \
+            /etc/profile.d/bash-git.sh \
+            /etc/profile.d/bash-coloring.sh \
+            /etc/profile.d/bash-env.sh; do
+            if [[ -r "$profile_script" ]]; then
+              . "$profile_script"
+            fi
+          done
+          export PS1="\[$bldwht\][\t]\[$txtrst\] \[$bldylw\][\[$txtrst\]\W\[$bldylw\]]\[$txtrst\]\[\033[\$(git_color)m\]\$(parse_git_branch) \[$txtylw\]>\[$txtrst\] "
+          if [[ -t 0 ]]; then
+            export GPG_TTY="$(tty)"
+          fi
+        fi
         export GPG_FINGERPRINT=""
     - path: /etc/profile
       append: true
       content: |
         
         # auto install additions
-        export PS1="\[$bldwht\][\t]\[$txtrst\] \[$bldylw\][\[$txtrst\]\W\[$bldylw\]]\[$txtrst\]\[\033[\$(git_color)m\]\$(parse_git_branch) \[$txtylw\]>\[$txtrst\] "
-        export GPG_TTY="$(tty)"
+        case $- in
+          *i*)
+            export PS1="\[$bldwht\][\t]\[$txtrst\] \[$bldylw\][\[$txtrst\]\W\[$bldylw\]]\[$txtrst\]\[\033[\$(git_color)m\]\$(parse_git_branch) \[$txtylw\]>\[$txtrst\] "
+            if [ -t 0 ]; then
+              export GPG_TTY="$(tty)"
+            fi
+            ;;
+        esac
         export GPG_FINGERPRINT=""
     - path: /root/.bashrc
       append: true
@@ -188,8 +212,12 @@ autoinstall:
       content: |
         
         # auto install additions
-        export PS1="\[$bldwht\][\t]\[$txtrst\] \[$bldylw\][\[$txtrst\]\W\[$bldylw\]]\[$txtrst\]\[\033[\$(git_color)m\]\$(parse_git_branch) \[$txtylw\]\$\[$txtrst\] "
-        export GPG_TTY="$(tty)"
+        if [[ $- == *i* ]]; then
+          export PS1="\[$bldwht\][\t]\[$txtrst\] \[$bldylw\][\[$txtrst\]\W\[$bldylw\]]\[$txtrst\]\[\033[\$(git_color)m\]\$(parse_git_branch) \[$txtylw\]\$\[$txtrst\] "
+          if [[ -t 0 ]]; then
+            export GPG_TTY="$(tty)"
+          fi
+        fi
         export GPG_FINGERPRINT=""
     - path: /usr/share/vim/vimrc
       append: true
@@ -490,6 +518,11 @@ autoinstall:
       permissions: '0755'
       content: |
         #!/usr/bin/env bash
+        [ -n "${BASH_VERSION:-}" ] || return
+        case $- in
+          *i*) ;;
+          *) return ;;
+        esac
         invoked=$_
         if [[ $invoked != $0 ]]
         then
@@ -516,6 +549,9 @@ autoinstall:
       permissions: '0755'
       content: |
         #!/usr/bin/env bash
+        [ -n "${BASH_VERSION:-}" ] || return
+        export BASH_ENV=/etc/profile.d/bash-aliases.sh
+        shopt -s expand_aliases
         invoked=$_
         if [[ $invoked != $0 ]]
         then
@@ -534,6 +570,11 @@ autoinstall:
       permissions: '0755'
       content: |
         #!/usr/bin/env bash
+        [ -n "${BASH_VERSION:-}" ] || return
+        case $- in
+          *i*) ;;
+          *) return ;;
+        esac
         invoked=$_
         if [[ $invoked != $0 ]]
         then
@@ -551,6 +592,11 @@ autoinstall:
       permissions: '0755'
       content: |
         #!/usr/bin/env bash
+        [ -n "${BASH_VERSION:-}" ] || return
+        case $- in
+          *i*) ;;
+          *) return ;;
+        esac
         invoked=$_
         if [[ $invoked != $0 ]]
         then
@@ -593,20 +639,24 @@ autoinstall:
       permissions: '0755'
       content: |
         #!/usr/bin/env bash
-        invoked=$_
-        if [[ $invoked != $0 ]]
-        then
-          OPTIND=1
-        fi
         export SOPS_AGE_RECIPIENT=""
         export GPG_FINGERPRINT=""
-        export GPG_TTY="$(tty)"
-
-        if command -v kubectl &>/dev/null
-        then
-          source <(kubectl completion bash)
+        if [ -n "${BASH_VERSION:-}" ] && [ -t 0 ]; then
+          export GPG_TTY="$(tty)"
         fi
-        test -e /usr/share/bash-completion/bash_completion && . /usr/share/bash-completion/bash_completion
+
+        if [ -n "${BASH_VERSION:-}" ]; then
+          case $- in
+            *i*)
+              if command -v kubectl >/dev/null 2>&1; then
+                eval "$(kubectl completion bash)"
+              fi
+              if [ -r /usr/share/bash-completion/bash_completion ]; then
+                . /usr/share/bash-completion/bash_completion
+              fi
+              ;;
+          esac
+        fi
     - path: /etc/systemd/system/systemd-networkd-wait-online.service.d/override.conf
       permissions: '0644'
       content: |
@@ -725,9 +775,30 @@ autoinstall:
     - systemctl mask snapd.apparmor.service
     - systemctl mask rsyslog.service
     - apt remove --purge snapd lxd-installer && apt-mark hold snapd
-    - TEMP_DEB="$(mktemp)" && wget -O "$TEMP_DEB" 'https://github.com/Skyedra/UnspamifyUbuntu/blob/master/fake-ubuntu-advantage-tools/fake-ubuntu-advantage-tools.deb?raw=true' && sudo dpkg -i "$TEMP_DEB"; rm -f "$TEMP_DEB"
-    - INTEL_DEB="$(mktemp)" && wget -O "$INTEL_DEB" 'https://github.com/strongtz/i915-sriov-dkms/releases/download/2025.02.03/i915-sriov-dkms_2025.02.03_amd64.deb?raw=true' && sudo dpkg -i "$INTEL_DEB"; rm -f "$INTEL_DEB"
-    - SOPS_TEMP="$(mktemp)" && SOPS_RELEASE="$(curl -s https://api.github.com/repos/getsops/sops/releases/latest | jq -r '.name')" && curl -L "https://github.com/getsops/sops/releases/download/${SOPS_RELEASE}/sops-${SOPS_RELEASE}.linux.amd64" -o "$SOPS_TEMP" && cp "$SOPS_TEMP" /usr/local/bin/sops && chmod a+rx /usr/local/bin/sops; rm -f "$SOPS_TEMP"
+    - |
+      set -eu
+      package="$(mktemp)"
+      trap 'rm -f "$package"' EXIT
+      wget -O "$package" 'https://github.com/Skyedra/UnspamifyUbuntu/releases/download/v0.6/fake-ubuntu-advantage-tools.deb'
+      printf '%s  %s\n' '2b4c0cc2648c08b99e7c520cc8a221b95995ad6f9a2f8ebe040e0f9f097546ce' "$package" | sha256sum -c -
+      chmod 0644 "$package"
+      DEBIAN_FRONTEND=noninteractive apt-get install -y "$package"
+    - |
+      set -eu
+      package="$(mktemp)"
+      trap 'rm -f "$package"' EXIT
+      wget -O "$package" 'https://github.com/strongtz/i915-sriov-dkms/releases/download/2026.11.26/i915-sriov-dkms_2026.11.26_amd64.deb'
+      printf '%s  %s\n' '42ede90b40f9c1526f69ef09d067af727a7cf748f98c02642dfcbb237139d58b' "$package" | sha256sum -c -
+      chmod 0644 "$package"
+      DEBIAN_FRONTEND=noninteractive apt-get install -y "$package"
+    - |
+      set -eu
+      package="$(mktemp)"
+      trap 'rm -f "$package"' EXIT
+      curl -fL --retry 3 -o "$package" 'https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.amd64'
+      printf '%s  %s\n' 'e5bec3346a873ae91d871550f3e698c1aad962aff462a080e40f25fde17fef6b' "$package" | sha256sum -c -
+      install -m 0755 "$package" /usr/local/bin/sops
+      /usr/local/bin/sops --version
     - test -f /var/lib/ubuntu-advantage/messages/motd-esm-announce && rm /var/lib/ubuntu-advantage/messages/motd-esm-announce
     - mkdir -p /var/lib/ubuntu-advantage/messages/ && touch /var/lib/ubuntu-advantage/messages/motd-esm-announce && chattr +i /var/lib/ubuntu-advantage/messages/motd-esm-announce
     - sed -i -r 's/^(GRUB_CMDLINE_LINUX_DEFAULT=\")(.*\")/\1mitigations=off spectre_v2_user=off nopti spec_store_bypass_disable=off l1tf=off mds=off tsx_async_abort=off nx_huge_pages=off kvm.nx_huge_pages=off srbds=off retbleed=off \2/g' /etc/default/grub && update-grub

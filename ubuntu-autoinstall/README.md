@@ -13,6 +13,8 @@ sops --decrypt server/user-data.enc > server/user-data
 
 `server/user-data.template` shows the expected structure. Do not commit the decrypted `server/user-data`.
 
+The configuration sets `BASH_ENV` so non-interactive Bash scripts load the aliases with alias expansion enabled. This does not apply to `/bin/sh` scripts.
+
 ## Run
 
 ```bash
