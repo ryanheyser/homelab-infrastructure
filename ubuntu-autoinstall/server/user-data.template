@@ -81,7 +81,8 @@ autoinstall:
     fallback: offline-install
     mirror-selection:
       primary:
-      - uri: https://mirror.pilotfiber.com/ubuntu
+      - uri: https://dtw-mirror.rackgenius.com/ubuntu
+      - uri: https://mirrors.iu13.net/ubuntu
       - uri: https://mirror.math.princeton.edu/pub/ubuntu
       - country-mirror
     sources:
@@ -92,7 +93,7 @@ autoinstall:
   drivers:
     install: true
   kernel:
-    flavor: hwe
+    flavor: generic
   kernel-crash-dumps:
     enabled: false
   timezone: geoip
@@ -104,12 +105,12 @@ autoinstall:
         match: {name: "ens18"}
         dhcp4: true
         dhcp-identifier: mac
-        dhcp6: false
-        mtu: 9000
+        dhcp6: true
+        mtu: 1500
     bridges:
       vpnbr:
         dhcp4: true
-        dhcp6: false
+        dhcp6: true
         dhcp4-overrides:
           route-metric: 200
         dhcp6-overrides:
