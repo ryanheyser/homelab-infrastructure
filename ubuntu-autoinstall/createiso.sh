@@ -24,6 +24,7 @@ if ! command -v dd &> /dev/null
 then
     apt install -y coreutils
 fi
+wget_options=(--prefer-family=IPv4 --timeout=30 --tries=3)
 # dlurl="https://cdimage.ubuntu.com/ubuntu-server/jammy/daily-live/current/jammy-live-server-amd64.iso"
 # shasumurl="https://cdimage.ubuntu.com/ubuntu-server/jammy/daily-live/current/SHA256SUMS"
 # dlurl="https://releases.ubuntu.com/mantic/ubuntu-23.10-live-server-amd64.iso"
@@ -41,8 +42,8 @@ then
 fi
 if [[ ! -f $fn ]]
 then
-    wget -c -O $fn $dlurl
-    wget -O $shasumfn $shasumurl
+    wget "${wget_options[@]}" -c -O "$fn" "$dlurl"
+    wget "${wget_options[@]}" -O "$shasumfn" "$shasumurl"
     sha256sum $fn | awk '{print $1}' | xargs -I{} grep {} $shasumfn
     ret=$?
     if [[ $ret -gt 0 ]]
@@ -56,15 +57,15 @@ else
     filets=`stat -c %Y $fn`
     if [[ ! -f $shasumfn ]]
     then 
-        wget -O $shasumfn $shasumurl
+        wget "${wget_options[@]}" -O "$shasumfn" "$shasumurl"
     fi
     sha256sum $fn | awk '{print $1}' | xargs -I{} grep {} $shasumfn
     ret=$?
     if [[ $ago -gt $filets ]] || [[ $ret -gt 0 ]]
     then
         echo "Cached file too old, downloading."
-        wget -O $fn $dlurl
-        wget -O $shasumfn $shasumurl
+        wget "${wget_options[@]}" -O "$fn" "$dlurl"
+        wget "${wget_options[@]}" -O "$shasumfn" "$shasumurl"
         sha256sum $fn | awk '{print $1}' | xargs -I{} grep {} $shasumfn
         if [[ $? -gt 0 ]]
         then
