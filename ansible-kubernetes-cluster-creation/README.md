@@ -30,6 +30,17 @@ The cluster is dual-stack from creation; RKE2 cannot convert an existing IPv4-on
 
 IPv4 comes first in every list so Services keep IPv4 as their primary family.
 
+## Ubuntu AppArmor compatibility workaround
+
+Ubuntu 26.04 kernels with `kernel.apparmor_restrict_unprivileged_unconfined=1` can stack
+containerd's default AppArmor profile with `unconfined`. The current containerd 2.3 profile
+does not permit signals between these stacked peers, which prevents PostgreSQL recovery and
+breaks other workloads that signal their own processes. The RKE2 setup installs
+[the upstream containerd 2.3 profile with the stacked-peer signal and ptrace rules](files/cri-containerd.apparmor.d)
+and loads it before the `rke2-server` or `rke2-agent` service starts. This is a temporary
+host-level workaround for [containerd/containerd#14485](https://github.com/containerd/containerd/issues/14485);
+remove the profile and service overrides when the installed RKE2 release includes the upstream fix.
+
 ## Inventory
 
 [inventory.yml](inventory.yml) defines `controlnodes`, `workernodes` and the `kubernetes` parent group. Each host

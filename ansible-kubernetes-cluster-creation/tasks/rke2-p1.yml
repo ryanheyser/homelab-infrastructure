@@ -119,6 +119,44 @@
   become: true
   ansible.builtin.shell:
     cmd: "mount -o remount,exec /var/tmp"
+- name: Install containerd AppArmor profile workaround
+  become: true
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/files/cri-containerd.apparmor.d"
+    dest: /etc/apparmor.d/cri-containerd.apparmor.d
+    owner: root
+    group: root
+    mode: '0644'
+- name: Create RKE2 service override directory
+  become: true
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ 'rke2-server' if inventory_hostname in groups['controlnodes'] else 'rke2-agent' }}.service.d"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+- name: Configure RKE2 to load the containerd AppArmor profile before startup
+  become: true
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ 'rke2-server' if inventory_hostname in groups['controlnodes'] else 'rke2-agent' }}.service.d/10-containerd-apparmor.conf"
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      [Service]
+      ExecStartPre=/usr/sbin/apparmor_parser -Kr /etc/apparmor.d/cri-containerd.apparmor.d
+- name: Reload systemd unit configuration
+  become: true
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+- name: Load containerd AppArmor profile
+  become: true
+  ansible.builtin.command:
+    argv:
+      - /usr/sbin/apparmor_parser
+      - -Kr
+      - /etc/apparmor.d/cri-containerd.apparmor.d
+  changed_when: false
 - name: Check rke2 encrypted file
   delegate_to: localhost
   ansible.builtin.stat:
