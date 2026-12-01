@@ -543,6 +543,32 @@
       installation-key={{ (vaultinitial).default_vaultwarden_vaultwardenAdminToken_installationKey }}"
   when: >-
     kubeconfig.stat.exists and vaultinitialsecretstoreinit is success
+- name: Create Ownfoil Admin Secret
+  kubernetes.core.k8s_exec:
+    kubeconfig: "{{ home }}/.kube/config"
+    namespace: vault-system
+    pod: vault-0
+    command: |
+      sh -c "vault kv put -mount=secret ownfoil-admin-secret admin-name={{ (vaultinitial).default_ownfoil_ownfoilAdminSecret_adminName }} \
+      admin-password={{ (vaultinitial).default_ownfoil_ownfoilAdminSecret_adminPassword }}"
+  no_log: true
+  when: >-
+    kubeconfig.stat.exists and vaultinitialsecretstoreinit is success
+    and (vaultinitial).default_ownfoil_ownfoilAdminSecret_adminName is defined
+    and (vaultinitial).default_ownfoil_ownfoilAdminSecret_adminPassword is defined
+- name: Create Ownfoil User Secret
+  kubernetes.core.k8s_exec:
+    kubeconfig: "{{ home }}/.kube/config"
+    namespace: vault-system
+    pod: vault-0
+    command: |
+      sh -c "vault kv put -mount=secret ownfoil-user-secret guest-name={{ (vaultinitial).default_ownfoil_ownfoilUserSecret_guestName }} \
+      guest-password={{ (vaultinitial).default_ownfoil_ownfoilUserSecret_guestPassword }}"
+  no_log: true
+  when: >-
+    kubeconfig.stat.exists and vaultinitialsecretstoreinit is success
+    and (vaultinitial).default_ownfoil_ownfoilUserSecret_guestName is defined
+    and (vaultinitial).default_ownfoil_ownfoilUserSecret_guestPassword is defined
 - name: Create Authentik Credentials Secret
   kubernetes.core.k8s_exec:
     kubeconfig: "{{ home }}/.kube/config"
@@ -608,6 +634,17 @@
     kubeconfig.stat.exists and vaultinitialsecretstoreinit is success
     and (vaultinitial).network_system_cloudflare_ddns_cloudflare_api_token
     is defined
+- name: Create Blocky Valkey Auth Secret
+  kubernetes.core.k8s_exec:
+    kubeconfig: "{{ home }}/.kube/config"
+    namespace: vault-system
+    pod: vault-0
+    command: |
+      sh -c "vault kv put -mount=secret blocky-valkey-secret valkeyPassword={{ (vaultinitial).network_system_blocky_valkeyAuth_valkeyPassword }}"
+  no_log: true
+  when: >-
+    kubeconfig.stat.exists and vaultinitialsecretstoreinit is success
+    and (vaultinitial).network_system_blocky_valkeyAuth_valkeyPassword is defined
 - name: Create Tailscale Credentials Secret
   kubernetes.core.k8s_exec:
     kubeconfig: "{{ home }}/.kube/config"
