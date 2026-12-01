@@ -233,5 +233,4 @@
             protocol: TCP
             targetPort: 53
         externalTrafficPolicy: Cluster
-        loadBalancerIP: 10.0.100.2
         type: LoadBalancer
