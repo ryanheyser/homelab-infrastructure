@@ -34,6 +34,24 @@ To add a value to Vault, add a key to `vault-initial-secrets` with `sops` and a 
 `tasks/vault-initialize.yml`. Optional values are guarded with `is defined` so a missing key skips the task, as
 `network_system_cloudflare_ddns_cloudflare_api_token` (Vault `cloudflare-api-token` / `ddns-token`) does.
 
+### Planned workload re-enablement
+
+Populate these top-level keys in `secrets/vault-initial-secrets.sops.yaml.enc` for the workloads paused until the
+cluster rebuild:
+
+| Workload | Encrypted-file key(s) | Vault path and fields |
+| --- | --- | --- |
+| Ownfoil | `default_ownfoil_ownfoilAdminSecret_adminName`, `default_ownfoil_ownfoilAdminSecret_adminPassword` | `ownfoil-admin-secret`: `admin-name`, `admin-password` |
+| Ownfoil | `default_ownfoil_ownfoilUserSecret_guestName`, `default_ownfoil_ownfoilUserSecret_guestPassword` | `ownfoil-user-secret`: `guest-name`, `guest-password` |
+| Cloudflare DDNS and External-DNS | `network_system_cloudflare_ddns_cloudflare_api_token` | `cloudflare-api-token`: `ddns-token` (shared by both workloads) |
+| External-DNS | `network_system_cloudflare_ddns_cloudflare_zoneid` | `cloudflare-zone-id`: `zone-id` |
+| Blocky / Valkey | `network_system_blocky_valkeyAuth_valkeyPassword` | `blocky-valkey-secret`: `valkeyPassword` |
+| IPv6 networking | None | MetalLB IPv6 pools/BGP, prefix sync, and dual-stack VIPs for AdGuard, Traefik, qBittorrent, and Seedbox; no Vault entry |
+
+The Cloudflare API-token and zone-ID seed tasks already exist; Ownfoil and Valkey are seeded by the matching tasks in
+`vault-initialize.yml`. The prefix-sync CronJob creates the `cluster-ipv6-prefix` ConfigMap needed for IPv6 restoration,
+so it is not an encrypted Vault input.
+
 On a cluster that is already running, this playbook does not re-seed Vault: write the new value with `vault kv put`
 yourself.
 
