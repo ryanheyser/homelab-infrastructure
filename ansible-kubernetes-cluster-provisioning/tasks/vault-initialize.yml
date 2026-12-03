@@ -678,3 +678,89 @@
     and (vaultinitial).default_romm_rommConfig_oidcClientId is defined
     and (vaultinitial).default_romm_rommConfig_oidcClientSecret is defined
     and (vaultinitial).default_romm_rommConfig_valkeyPassword is defined
+
+# Read by homelab-ops default OIDC ExternalSecrets and app setup documentation.
+- name: Create Audiobookshelf OIDC Credentials Secret
+  kubernetes.core.k8s_exec:
+    kubeconfig: "{{ home }}/.kube/config"
+    namespace: vault-system
+    pod: vault-0
+    command: |
+      sh -c "vault kv put -mount=secret audiobookshelfOidc \
+      clientId={{ (vaultinitial).default_audiobookshelf_oidc_client_id | quote }} \
+      clientSecret={{ (vaultinitial).default_audiobookshelf_oidc_client_secret | quote }}"
+  no_log: true
+  when: >-
+    kubeconfig.stat.exists and vaultinitialsecretstoreinit is success
+    and (vaultinitial).default_audiobookshelf_oidc_client_id | default('', true) | length > 0
+    and (vaultinitial).default_audiobookshelf_oidc_client_secret | default('', true) | length > 0
+- name: Create Grimmory OIDC Credentials Secret
+  kubernetes.core.k8s_exec:
+    kubeconfig: "{{ home }}/.kube/config"
+    namespace: vault-system
+    pod: vault-0
+    command: |
+      sh -c "vault kv put -mount=secret grimmoryOidc \
+      clientId={{ (vaultinitial).default_grimmory_oidc_client_id | quote }}"
+  no_log: true
+  when: >-
+    kubeconfig.stat.exists and vaultinitialsecretstoreinit is success
+    and (vaultinitial).default_grimmory_oidc_client_id | default('', true) | length > 0
+- name: Create Homepage OIDC Credentials Secret
+  kubernetes.core.k8s_exec:
+    kubeconfig: "{{ home }}/.kube/config"
+    namespace: vault-system
+    pod: vault-0
+    command: |
+      sh -c "vault kv put -mount=secret homepageOidc \
+      clientId={{ (vaultinitial).default_homepage_oidc_client_id | quote }} \
+      clientSecret={{ (vaultinitial).default_homepage_oidc_client_secret | quote }} \
+      authSecret={{ (vaultinitial).default_homepage_oidc_auth_secret | quote }}"
+  no_log: true
+  when: >-
+    kubeconfig.stat.exists and vaultinitialsecretstoreinit is success
+    and (vaultinitial).default_homepage_oidc_client_id | default('', true) | length > 0
+    and (vaultinitial).default_homepage_oidc_client_secret | default('', true) | length > 0
+    and (vaultinitial).default_homepage_oidc_auth_secret | default('', true) | length > 0
+- name: Create Immich OIDC Credentials Secret
+  kubernetes.core.k8s_exec:
+    kubeconfig: "{{ home }}/.kube/config"
+    namespace: vault-system
+    pod: vault-0
+    command: |
+      sh -c "vault kv put -mount=secret immichOidc \
+      clientId={{ (vaultinitial).default_immich_oidc_client_id | quote }} \
+      clientSecret={{ (vaultinitial).default_immich_oidc_client_secret | quote }}"
+  no_log: true
+  when: >-
+    kubeconfig.stat.exists and vaultinitialsecretstoreinit is success
+    and (vaultinitial).default_immich_oidc_client_id | default('', true) | length > 0
+    and (vaultinitial).default_immich_oidc_client_secret | default('', true) | length > 0
+- name: Create Linkwarden OIDC Credentials Secret
+  kubernetes.core.k8s_exec:
+    kubeconfig: "{{ home }}/.kube/config"
+    namespace: vault-system
+    pod: vault-0
+    command: |
+      sh -c "vault kv put -mount=secret linkwardenOidc \
+      clientId={{ (vaultinitial).default_linkwarden_oidc_client_id | quote }} \
+      clientSecret={{ (vaultinitial).default_linkwarden_oidc_client_secret | quote }}"
+  no_log: true
+  when: >-
+    kubeconfig.stat.exists and vaultinitialsecretstoreinit is success
+    and (vaultinitial).default_linkwarden_oidc_client_id | default('', true) | length > 0
+    and (vaultinitial).default_linkwarden_oidc_client_secret | default('', true) | length > 0
+- name: Create Shelfmark OIDC Credentials Secret
+  kubernetes.core.k8s_exec:
+    kubeconfig: "{{ home }}/.kube/config"
+    namespace: vault-system
+    pod: vault-0
+    command: |
+      sh -c "vault kv put -mount=secret shelfmarkOidc \
+      clientId={{ (vaultinitial).default_shelfmark_oidc_client_id | quote }} \
+      clientSecret={{ (vaultinitial).default_shelfmark_oidc_client_secret | quote }}"
+  no_log: true
+  when: >-
+    kubeconfig.stat.exists and vaultinitialsecretstoreinit is success
+    and (vaultinitial).default_shelfmark_oidc_client_id | default('', true) | length > 0
+    and (vaultinitial).default_shelfmark_oidc_client_secret | default('', true) | length > 0

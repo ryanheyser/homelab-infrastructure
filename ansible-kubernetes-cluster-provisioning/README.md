@@ -39,14 +39,19 @@ To add a value to Vault, add a key to `vault-initial-secrets` with `sops` and a 
 Populate these top-level keys in `secrets/vault-initial-secrets.sops.yaml.enc` for the workloads paused until the
 cluster rebuild:
 
-| Workload | Encrypted-file key(s) | Vault path and fields |
-| --- | --- | --- |
-| Ownfoil | `default_ownfoil_ownfoilAdminSecret_adminName`, `default_ownfoil_ownfoilAdminSecret_adminPassword` | `ownfoil-admin-secret`: `admin-name`, `admin-password` |
-| Ownfoil | `default_ownfoil_ownfoilUserSecret_guestName`, `default_ownfoil_ownfoilUserSecret_guestPassword` | `ownfoil-user-secret`: `guest-name`, `guest-password` |
-| Cloudflare DDNS and External-DNS | `network_system_cloudflare_ddns_cloudflare_api_token` | `cloudflare-api-token`: `ddns-token` (shared by both workloads) |
-| External-DNS | `network_system_cloudflare_ddns_cloudflare_zoneid` | `cloudflare-zone-id`: `zone-id` |
-| Blocky / Valkey | `network_system_blocky_valkeyAuth_valkeyPassword` | `blocky-valkey-secret`: `valkeyPassword` |
-| IPv6 networking | None | MetalLB IPv6 pools/BGP, prefix sync, and dual-stack VIPs for AdGuard, Traefik, qBittorrent, and Seedbox; no Vault entry |
+- **Ownfoil admin:** keys `default_ownfoil_ownfoilAdminSecret_adminName` and
+  `default_ownfoil_ownfoilAdminSecret_adminPassword` seed `ownfoil-admin-secret`
+  (`admin-name`, `admin-password`).
+- **Ownfoil user:** keys `default_ownfoil_ownfoilUserSecret_guestName` and
+  `default_ownfoil_ownfoilUserSecret_guestPassword` seed `ownfoil-user-secret`
+  (`guest-name`, `guest-password`).
+- **Cloudflare DDNS and External-DNS:** `network_system_cloudflare_ddns_cloudflare_api_token` seeds
+  `cloudflare-api-token` (`ddns-token`), shared by both workloads.
+- **External-DNS:** `network_system_cloudflare_ddns_cloudflare_zoneid` seeds `cloudflare-zone-id` (`zone-id`).
+- **Blocky / Valkey:** `network_system_blocky_valkeyAuth_valkeyPassword` seeds `blocky-valkey-secret`
+  (`valkeyPassword`).
+- **IPv6 networking:** no Vault input; MetalLB IPv6 pools/BGP, prefix sync, and dual-stack VIPs for AdGuard,
+  Traefik, qBittorrent, and Seedbox.
 
 The Cloudflare API-token and zone-ID seed tasks already exist; Ownfoil and Valkey are seeded by the matching tasks in
 `vault-initialize.yml`. The prefix-sync CronJob creates the `cluster-ipv6-prefix` ConfigMap needed for IPv6 restoration,
@@ -67,6 +72,31 @@ entry. The task skips unless all five values are present.
 
 On a cluster that is already running, this playbook does not re-seed Vault: write the new value with `vault kv put`
 yourself.
+
+### Native OIDC applications
+
+Add these top-level keys to `secrets/vault-initial-secrets.sops.yaml.enc` with `sops`. The matching
+`vault-initialize.yml` tasks skip an app until every listed value is non-empty. Client IDs and secrets must be copied
+from their Authentik providers; do not put their values in Git.
+
+- **Audiobookshelf:** Vault path `audiobookshelfOidc` (`clientId`, `clientSecret`); keys
+  `default_audiobookshelf_oidc_client_id` and `default_audiobookshelf_oidc_client_secret`.
+- **Grimmory:** Vault path `grimmoryOidc` (`clientId`); key `default_grimmory_oidc_client_id`.
+  This is a public PKCE client and has no client secret.
+- **Homepage:** Vault path `homepageOidc` (`clientId`, `clientSecret`, `authSecret`); keys
+  `default_homepage_oidc_client_id`, `default_homepage_oidc_client_secret`, and
+  `default_homepage_oidc_auth_secret`.
+- **Immich:** Vault path `immichOidc` (`clientId`, `clientSecret`); keys
+  `default_immich_oidc_client_id` and `default_immich_oidc_client_secret`.
+- **Linkwarden:** Vault path `linkwardenOidc` (`clientId`, `clientSecret`); keys
+  `default_linkwarden_oidc_client_id` and `default_linkwarden_oidc_client_secret`.
+- **Shelfmark:** Vault path `shelfmarkOidc` (`clientId`, `clientSecret`); keys
+  `default_shelfmark_oidc_client_id` and `default_shelfmark_oidc_client_secret`.
+
+Homepage's `authSecret` is a separate random value of at least 32 characters. The Homepage and Linkwarden
+ExternalSecrets consume their Vault entries; the other apps use their entries for the manual admin-UI setup documented
+in homelab-ops. On an already running cluster, seed these paths with the established `vault kv put` workflow after
+merging this change; bootstrap tasks do not automatically re-seed an existing Vault.
 
 ## Run
 
