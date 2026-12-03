@@ -52,6 +52,19 @@ The Cloudflare API-token and zone-ID seed tasks already exist; Ownfoil and Valke
 `vault-initialize.yml`. The prefix-sync CronJob creates the `cluster-ipv6-prefix` ConfigMap needed for IPv6 restoration,
 so it is not an encrypted Vault input.
 
+### RomM
+
+Add these top-level keys to `secrets/vault-initial-secrets.sops.yaml.enc` with `sops` to seed Vault's `rommConfig`
+entry. The task skips unless all five values are present.
+
+| Encrypted-file key | Vault property |
+| --- | --- |
+| `default_romm_rommConfig_databasePassword` | `databasePassword` |
+| `default_romm_rommConfig_authSecretKey` | `authSecretKey` |
+| `default_romm_rommConfig_oidcClientId` | `oidcClientId` |
+| `default_romm_rommConfig_oidcClientSecret` | `oidcClientSecret` |
+| `default_romm_rommConfig_valkeyPassword` | `valkeyPassword` |
+
 On a cluster that is already running, this playbook does not re-seed Vault: write the new value with `vault kv put`
 yourself.
 
