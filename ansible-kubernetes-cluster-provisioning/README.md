@@ -55,7 +55,7 @@ so it is not an encrypted Vault input.
 ### RomM
 
 Add these top-level keys to `secrets/vault-initial-secrets.sops.yaml.enc` with `sops` to seed Vault's `rommConfig`
-entry. The task skips unless all five values are present.
+entry. The task skips unless all five required values are present.
 
 | Encrypted-file key | Vault property |
 | --- | --- |
@@ -64,6 +64,18 @@ entry. The task skips unless all five values are present.
 | `default_romm_rommConfig_oidcClientId` | `oidcClientId` |
 | `default_romm_rommConfig_oidcClientSecret` | `oidcClientSecret` |
 | `default_romm_rommConfig_valkeyPassword` | `valkeyPassword` |
+
+The same task also seeds these optional metadata-provider properties. If an encrypted-file key is omitted, its Vault
+property is initialized to an empty string. Add the actual provider credentials to the encrypted file with `sops`
+to keep them across Vault rebuilds; do not commit a decrypted copy.
+
+- `default_romm_rommConfig_igdbClientId` -> `igdbClientId`
+- `default_romm_rommConfig_igdbClientSecret` -> `igdbClientSecret`
+- `default_romm_rommConfig_mobyGamesApiKey` -> `mobyGamesApiKey`
+- `default_romm_rommConfig_screenScraperUser` -> `screenScraperUser`
+- `default_romm_rommConfig_screenScraperPassword` -> `screenScraperPassword`
+- `default_romm_rommConfig_steamGridDbApiKey` -> `steamGridDbApiKey`
+- `default_romm_rommConfig_retroAchievementsApiKey` -> `retroAchievementsApiKey`
 
 On a cluster that is already running, this playbook does not re-seed Vault: write the new value with `vault kv put`
 yourself.
