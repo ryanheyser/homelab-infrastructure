@@ -656,3 +656,25 @@
       client-secret={{ (vaultinitial).network_system_tailscale_tailscaleClientCredentials_client_secret }}"
   when: >-
     kubeconfig.stat.exists and vaultinitialsecretstoreinit is success
+
+# Read by homelab-ops default/romm/secret.yaml.
+- name: Create RomM Configuration Secret
+  kubernetes.core.k8s_exec:
+    kubeconfig: "{{ home }}/.kube/config"
+    namespace: vault-system
+    pod: vault-0
+    command: |
+      sh -c "vault kv put -mount=secret rommConfig \
+      databasePassword={{ (vaultinitial).default_romm_rommConfig_databasePassword }} \
+      authSecretKey={{ (vaultinitial).default_romm_rommConfig_authSecretKey }} \
+      oidcClientId={{ (vaultinitial).default_romm_rommConfig_oidcClientId }} \
+      oidcClientSecret={{ (vaultinitial).default_romm_rommConfig_oidcClientSecret }} \
+      valkeyPassword={{ (vaultinitial).default_romm_rommConfig_valkeyPassword }}"
+  no_log: true
+  when: >-
+    kubeconfig.stat.exists and vaultinitialsecretstoreinit is success
+    and (vaultinitial).default_romm_rommConfig_databasePassword is defined
+    and (vaultinitial).default_romm_rommConfig_authSecretKey is defined
+    and (vaultinitial).default_romm_rommConfig_oidcClientId is defined
+    and (vaultinitial).default_romm_rommConfig_oidcClientSecret is defined
+    and (vaultinitial).default_romm_rommConfig_valkeyPassword is defined
