@@ -669,7 +669,14 @@
       authSecretKey={{ (vaultinitial).default_romm_rommConfig_authSecretKey }} \
       oidcClientId={{ (vaultinitial).default_romm_rommConfig_oidcClientId }} \
       oidcClientSecret={{ (vaultinitial).default_romm_rommConfig_oidcClientSecret }} \
-      valkeyPassword={{ (vaultinitial).default_romm_rommConfig_valkeyPassword }}"
+      valkeyPassword={{ (vaultinitial).default_romm_rommConfig_valkeyPassword }} \
+      igdbClientId={{ (vaultinitial).default_romm_rommConfig_igdbClientId | default('') }} \
+      igdbClientSecret={{ (vaultinitial).default_romm_rommConfig_igdbClientSecret | default('') }} \
+      mobyGamesApiKey={{ (vaultinitial).default_romm_rommConfig_mobyGamesApiKey | default('') }} \
+      screenScraperUser={{ (vaultinitial).default_romm_rommConfig_screenScraperUser | default('') }} \
+      screenScraperPassword={{ (vaultinitial).default_romm_rommConfig_screenScraperPassword | default('') }} \
+      steamGridDbApiKey={{ (vaultinitial).default_romm_rommConfig_steamGridDbApiKey | default('') }} \
+      retroAchievementsApiKey={{ (vaultinitial).default_romm_rommConfig_retroAchievementsApiKey | default('') }}"
   no_log: true
   when: >-
     kubeconfig.stat.exists and vaultinitialsecretstoreinit is success
